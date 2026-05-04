@@ -25,7 +25,7 @@
     "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "keywords": ["rpp", "parser", "ast", "dsl", "structured-spec", "llm", "runcor"],
-  "author": "Jaz Sunda",
+  "author": "runcor <hello@runcor.ai>",
   "license": "MIT",
   "homepage": "https://runcor.ai/rpp",
   "repository": {
