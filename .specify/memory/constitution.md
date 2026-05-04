@@ -1,50 +1,76 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+==================
+Version change: 0.0.0 → 1.0.0 (initial ratification)
+Modified principles: N/A (initial)
+Added sections: All (initial constitution)
+-->
+
+# rpp-parser Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Standalone Sibling First (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+`rpp-parser` MUST be a standalone, independently testable, independently consumable Node.js package. It MUST NOT modify any other repo in the runcor-ai family (runcor, runcor-substrate, runcor-memory, runcor-data, runcor-integration, runcor-dialectic, autonomous-company-engine, rpp). Integration with other siblings happens through documented hooks (consumer imports the parser), never through code changes to those siblings.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: Build methodology — every component proves itself standalone before being folded into consumers.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Spec Compliance (NON-NEGOTIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+The parser MUST faithfully implement R++ language v0.5 as documented in `runcor-ai/rpp/rpp-language-reference-v0.5.md`. All 10 top-level blocks MUST be supported (TARGET, TOKENS, FORMAT, MAP, DATA, INIT, STRUCTURE, COMPONENT, BEHAVIOR, CHECKLIST). Aliases `SECTION` and `VIEW` for COMPONENT MUST be honored. The parser MUST handle every example in the language reference without errors.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: An R++ parser that doesn't parse all valid R++ is worse than no parser — it breaks the spec compliance contract that downstream consumers (substrate, future skill-consolidation) depend on.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Real-Source Validation (NON-NEGOTIABLE)
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+The parser MUST successfully parse every `.rpp` file currently in use across the runcor-ai org:
+- `runcor-substrate/specs/evaluate-action.rpp` (uses undocumented `RUNTIME_INPUTS` block)
+- `runcor-data/specs/*.rpp` (5 files)
+- `runcor-integration/specs/*.rpp` (5 files)
+- `runcor-memory/specs/*.rpp` (4 files)
+- `autonomous-company-engine/specs/*.rpp` (8 files)
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+If any real-world spec uses a syntax not in the v0.5 reference, the parser MUST handle it (with a deprecation/extension warning) — never reject it silently.
+
+Rationale: If the parser can't read what's already shipping, it's useless.
+
+### IV. Diagnostics Over Errors
+
+When the parser encounters invalid input, it MUST emit structured `Diagnostic` objects with `{severity, message, span: {line, column, length}, code}` — not throw exceptions. Exceptions are reserved for catastrophic failures (corrupt input, out-of-memory). The parser MUST attempt to recover and continue parsing after a diagnostic is emitted, returning a partial AST plus the diagnostic list.
+
+Rationale: Consumers (e.g. `runcor-skills` synthesizing R++ specs from outcomes) need to know what's wrong AND keep working. A parser that throws on the first error breaks the dialectic-driven spec rewriting loop.
+
+### V. Zero Runtime Dependencies
+
+The parser MUST have zero production dependencies (`dependencies: {}` in package.json). All parsing, AST construction, and validation MUST be implemented in pure TypeScript with no external libraries. Dev dependencies (vitest, tsup, typescript) are permitted.
+
+Rationale: A parser that consumers embed in agent loops shouldn't drag in deps. Zero deps = no supply-chain risk, no version conflicts with consumers, no install-time cost.
+
+## Quality Gates
+
+- **Test framework**: Vitest (matches runcor sibling convention)
+- **Test tiers**:
+  - `unit/` — per-block parser tests with hand-written R++ snippets
+  - `integration/` — full real-world `.rpp` files from runcor org
+  - `regression/` — every example in the language reference must round-trip
+- **Coverage gate**: ≥80% line coverage on `src/`, 100% on `src/lexer.ts` and `src/parser.ts` core paths
+- **Real-source gate**: every `.rpp` file in the runcor-ai org parses cleanly on every release
+- **Type safety**: TypeScript strict mode
+- **No new runtime deps** without amending Principle V
+
+## Development Workflow
+
+- Specs live in `specs/NNN-feature-name/` per spec-kit convention
+- Each parser change MUST update integration tests with new fixtures
+- Real-source gate runs on every CI build (downloads `.rpp` files from runcor org)
+- Language-spec changes (`v0.5 → v0.6`) require a new feature spec under `specs/`
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes all other practices for `rpp-parser`. Amendments require a spec under `specs/NNN-amendment-...` and version bump per semver:
+- MAJOR: Principle removal or backward-incompatible AST shape change
+- MINOR: New language feature support / new principle
+- PATCH: Clarifications and bug fixes
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-05-03 | **Last Amended**: 2026-05-03

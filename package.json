@@ -1,0 +1,46 @@
+{
+  "name": "rpp-parser",
+  "version": "0.1.0",
+  "description": "Pure-TypeScript parser, validator, and formatter for the R++ structured-spec language. Zero runtime dependencies.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE", "CLAUDE.md"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:realsource": "RUN_REGRESSION=1 vitest run tests/integration",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "keywords": ["rpp", "parser", "ast", "dsl", "structured-spec", "llm", "runcor"],
+  "author": "Jaz Sunda",
+  "license": "MIT",
+  "homepage": "https://runcor.ai/rpp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/runcor-ai/rpp-parser.git"
+  },
+  "bugs": { "url": "https://github.com/runcor-ai/rpp-parser/issues" },
+  "engines": { "node": ">=20.6.0" },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@vitest/coverage-v8": "^2.1.0",
+    "tsup": "^8.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
