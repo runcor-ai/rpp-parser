@@ -60,20 +60,44 @@ describe('URL-shortener regression — end-to-end writing-skill validation loop'
     expect(ast.blocks.length).toBe(7); // TARGET + TOKENS + STRUCTURE + 3 COMPONENT + CHECKLIST
   });
 
-  it('catches the 3 undefined-component errors that manual self-review missed', () => {
+  it('flags undefined components as WARNINGS (not errors) — they may be engine-provided primitives', () => {
     const { ast } = parse(URL_SHORTENER_RPP);
-    const semanticErrors = validate(ast);
-    const undefinedComponentErrors = semanticErrors.filter(d => d.code === 'undefined-component');
+    const semanticDiagnostics = validate(ast);
+    const undefinedComponent = semanticDiagnostics.filter(d => d.code === 'undefined-component');
 
-    // Step 9 (manual review) missed: AuthMiddleware, RateLimiter, ErrorHandler in STRUCTURE
-    // Routes is also referenced in STRUCTURE but it has no COMPONENT def either
-    const missingNames = undefinedComponentErrors.map(d => d.data?.['name']).sort();
-    expect(missingNames).toContain('AuthMiddleware');
-    expect(missingNames).toContain('RateLimiter');
-    expect(missingNames).toContain('ErrorHandler');
+    // Step 9 (manual review) missed: AuthMiddleware, RateLimiter, ErrorHandler in STRUCTURE.
+    // Validator surfaces them as warnings — consumer decides if they're missing or
+    // engine-provided.
+    const flaggedNames = undefinedComponent.map(d => d.data?.['name']).sort();
+    expect(flaggedNames).toContain('AuthMiddleware');
+    expect(flaggedNames).toContain('RateLimiter');
+    expect(flaggedNames).toContain('ErrorHandler');
+
+    // Default severity is warning, not error
+    for (const d of undefinedComponent) {
+      expect(d.severity).toBe('warning');
+    }
   });
 
-  it('Step 10 loop demonstration — adding the missing components clears the errors', () => {
+  it('strict mode elevates undefined components to errors', () => {
+    const { ast } = parse(URL_SHORTENER_RPP);
+    const semanticDiagnostics = validate(ast, { strictComponentResolution: true });
+    const undefinedComponent = semanticDiagnostics.filter(d => d.code === 'undefined-component');
+    expect(undefinedComponent.length).toBeGreaterThan(0);
+    for (const d of undefinedComponent) {
+      expect(d.severity).toBe('error');
+    }
+  });
+
+  it('externalNames whitelist suppresses warnings for engine-provided primitives', () => {
+    const { ast } = parse(URL_SHORTENER_RPP);
+    const enginePrimitives = ['AuthMiddleware', 'RateLimiter', 'ErrorHandler', 'Routes', 'API'];
+    const semanticDiagnostics = validate(ast, { externalNames: enginePrimitives });
+    const undefinedComponent = semanticDiagnostics.filter(d => d.code === 'undefined-component');
+    expect(undefinedComponent).toEqual([]);
+  });
+
+  it('Step 10 loop demonstration — adding the missing components clears the warnings', () => {
     const FIXED = URL_SHORTENER_RPP +
       `
 
@@ -100,7 +124,8 @@ COMPONENT API {
     const { ast, diagnostics } = parse(FIXED);
     const errors = diagnostics.filter(d => d.severity === 'error');
     expect(errors).toEqual([]);
-    const semanticErrors = validate(ast).filter(d => d.severity === 'error');
-    expect(semanticErrors).toEqual([]);
+    const semanticDiagnostics = validate(ast);
+    const undefinedComponent = semanticDiagnostics.filter(d => d.code === 'undefined-component');
+    expect(undefinedComponent).toEqual([]);
   });
 });
